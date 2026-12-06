@@ -2,7 +2,8 @@ name: 我在校园打卡
 on:
   workflow_dispatch:
   schedule:
-    - cron: '2 14 * * *'
+    - cron: '20 14 * * *'
+    - cron: '40 14 * * *'
 jobs:
   User01:
     runs-on: ubuntu-24.04
