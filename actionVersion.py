@@ -154,12 +154,15 @@ def upload_blue_data(blue1, blue2, headers, id, signid):
     if response.status_code == 200:
         response_data = response.json()
         if response_data.get("code") == 0:
+            print(f"[蓝牙打卡] 成功 -> {response.text}")
             MsgSend(f"账号- {username} -蓝牙打卡成功！", f"账号- {username} -蓝牙打卡成功！")
             return 0
         else:
+            print(f"[蓝牙打卡] 失败 -> HTTP {response.status_code} {response.text}")
             MsgSend(f"账号- {username} -蓝牙打卡失败！", f"账号- {username} -蓝牙打卡失败！")
             return 1
     else:
+        print(f"[蓝牙打卡] HTTP 异常 -> {response.status_code} {response.text[:300]}")
         return 1
 
 
@@ -179,7 +182,10 @@ def doBluePunch(headers, username):
         uuid = data_ids["data"][0]["deviceList"][0]["uuid"]
         blue1 = [uuid.replace("-", "") + str(major)]
         blue2 = {"UUID1": uuid}
-    except:
+    except Exception as e:
+        import traceback
+        print(f"[蓝牙打卡] 获取签到列表出错: {e}")
+        traceback.print_exc()
         MsgSend(f"账号- {username} -获取签到列表出错！", f"账号- {username} -获取签到列表出错！")
         return 0
     return upload_blue_data(blue1, blue2, headers, location_id, sign_id)
@@ -221,6 +227,7 @@ def main():
             Punch(headers, punchData, username, id, signId)
             return True
         if os.environ['blue_sign'] == 'yes':
+            print(f"[蓝牙打卡] 开始, uuid/major 从签到任务读取")
             doBluePunch(headers, username)
 
     else:
