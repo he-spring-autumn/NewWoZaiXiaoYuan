@@ -187,7 +187,7 @@ def doBluePunch(headers, username):
         print(f"[蓝牙打卡] 获取签到列表出错: {e}")
         traceback.print_exc()
         MsgSend(f"账号- {username} -获取签到列表出错！", f"账号- {username} -获取签到列表出错！")
-        return 0
+        return 1
     return upload_blue_data(blue1, blue2, headers, location_id, sign_id)
 
 # 蓝牙模块结束
@@ -227,8 +227,33 @@ def main():
             Punch(headers, punchData, username, id, signId)
             return True
         if os.environ['blue_sign'] == 'yes':
-            print(f"[蓝牙打卡] 开始, uuid/major 从签到任务读取")
-            doBluePunch(headers, username)
+            import time as _time
+            import datetime as _dt
+
+            def _bj_now():
+                return _dt.datetime.utcnow() + _dt.timedelta(hours=8)
+
+            force = str(os.environ.get('FORCE_NOW', '')).lower() in ('1', 'true', 'yes')
+            target = _bj_now().replace(hour=22, minute=2, second=0, microsecond=0)
+            deadline = _bj_now().replace(hour=22, minute=58, second=0, microsecond=0)
+            print(f"[蓝牙打卡] 启动于 {_bj_now():%H:%M:%S} / 目标 22:02 / 截止 22:58 / force={force}")
+            if not force and _bj_now() < target:
+                wait_sec = int((target - _bj_now()).total_seconds())
+                print(f"[蓝牙打卡] 等待 {wait_sec} 秒后开始打卡")
+                _time.sleep(wait_sec)
+            attempt = 0
+            while True:
+                attempt += 1
+                print(f"[蓝牙打卡] 第 {attempt} 次尝试 {_bj_now():%H:%M:%S}")
+                code = doBluePunch(headers, username)
+                if code == 0:
+                    print(f"[蓝牙打卡] 成功（第 {attempt} 次）")
+                    break
+                if force or _bj_now() >= deadline:
+                    print("[蓝牙打卡] 失败，停止重试")
+                    break
+                print("[蓝牙打卡] 3 分钟后重试")
+                _time.sleep(180)
 
     else:
         MsgSend(f"{username} 登陆失败！", f"{username} 登陆失败！")
